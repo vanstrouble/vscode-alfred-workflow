@@ -115,17 +115,85 @@ function findVSCodeDB() {
  * Optimized: Single try-catch block, optional chaining.
  */
 function getRecentEntries(dbPath) {
-	const query = `SELECT value FROM ItemTable WHERE key = 'history.recentlyOpenedPathsList';`;
+    const query = `SELECT json_extract(value, '$.entries') FROM ItemTable WHERE key = 'history.recentlyOpenedPathsList';`;
 	const result = runShell(`/usr/bin/sqlite3 "${dbPath}" "${query}"`);
+    const storagePath = dbPath.replace(/state\.vscdb$/, "storage.json");
 
-	if (!result) return [];
+    if (!result) return getRecentEntriesFromStorage(storagePath);
 
 	try {
-		const data = JSON.parse(result.trim());
-		return data?.entries || [];
+        const trimmed = result.trim();
+        if (!trimmed || trimmed.toLowerCase() === "null") {
+            return getRecentEntriesFromStorage(storagePath);
+        }
+        const entries = JSON.parse(trimmed) || [];
+        return entries.length ? entries : getRecentEntriesFromStorage(storagePath);
 	} catch (e) {
-		return [];
+        return getRecentEntriesFromStorage(storagePath);
 	}
+}
+
+/**
+ * Fallback for VS Code versions where recent paths moved from state.vscdb
+ * to globalStorage/storage.json.
+ */
+function getRecentEntriesFromStorage(storagePath) {
+    if (!fileExists(storagePath)) return [];
+
+    try {
+        const content = ObjC.unwrap(
+            $.NSString.stringWithContentsOfFileEncodingError(
+                storagePath,
+                $.NSUTF8StringEncoding,
+                null
+            )
+        );
+
+        if (!content) return [];
+
+        const data = JSON.parse(content);
+        const seen = new Set();
+        const entries = [];
+
+        const addEntry = (entry) => {
+            const key = entry.folderUri || entry.fileUri || entry.workspace?.configPath;
+            if (!key || seen.has(key)) return;
+            seen.add(key);
+            entries.push(entry);
+        };
+
+        const recentMenuItems = data.lastKnownMenubarData?.menus?.File?.items
+            ?.find((item) => item.id === "submenuitem.MenubarRecentMenu")
+            ?.submenu?.items || [];
+
+        recentMenuItems.forEach((item) => {
+            if (item.id === "openRecentFolder" && item.uri?.path) {
+                addEntry({ folderUri: `file://${item.uri.path}` });
+            } else if (item.id === "openRecentFile" && item.uri?.path) {
+                addEntry({ fileUri: `file://${item.uri.path}` });
+            }
+        });
+
+        (data.windowsState?.openedWindows || []).forEach((item) => {
+            if (item?.folder) {
+                addEntry({ folderUri: item.folder });
+            }
+        });
+
+        if (data.windowsState?.lastActiveWindow?.folder) {
+            addEntry({ folderUri: data.windowsState.lastActiveWindow.folder });
+        }
+
+        (data.backupWorkspaces?.folders || []).forEach((item) => {
+            if (item?.folderUri) {
+                addEntry({ folderUri: item.folderUri });
+            }
+        });
+
+        return entries;
+    } catch (e) {
+        return [];
+    }
 }
 
 /**
@@ -205,14 +273,14 @@ function parseEntry(entry, branchMap = {}) {
             ? { path: "workspace.png" }
             : { type: "fileicon", path: path },
         mods: {
-            ctrl: {
-                subtitle: "⌃ Remove from recent projects",
-                arg: `remove:${path}`,
-            },
-            "ctrl+shift": {
-                subtitle: "⌃⇧ Remove all recent projects",
-                arg: "remove:all",
-            },
+            // ctrl: {
+            // 	subtitle: "⌃ Remove from recent projects",
+            // 	arg: `remove:${path}`,
+            // },
+            // "ctrl+shift": {
+            // 	subtitle: "⌃⇧ Remove all recent projects",
+            // 	arg: "remove:all",
+            // },
         },
     };
 }
