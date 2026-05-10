@@ -174,22 +174,6 @@ function getRecentEntriesFromStorage(storagePath) {
             }
         });
 
-        (data.windowsState?.openedWindows || []).forEach((item) => {
-            if (item?.folder) {
-                addEntry({ folderUri: item.folder });
-            }
-        });
-
-        if (data.windowsState?.lastActiveWindow?.folder) {
-            addEntry({ folderUri: data.windowsState.lastActiveWindow.folder });
-        }
-
-        (data.backupWorkspaces?.folders || []).forEach((item) => {
-            if (item?.folderUri) {
-                addEntry({ folderUri: item.folderUri });
-            }
-        });
-
         return entries;
     } catch (e) {
         return [];
