@@ -148,33 +148,22 @@ function getRecentEntriesFromStorage(storagePath) {
                 null
             )
         );
-
         if (!content) return [];
 
         const data = JSON.parse(content);
-        const seen = new Set();
-        const entries = [];
-
-        const addEntry = (entry) => {
-            const key = entry.folderUri || entry.fileUri || entry.workspace?.configPath;
-            if (!key || seen.has(key)) return;
-            seen.add(key);
-            entries.push(entry);
-        };
-
         const recentMenuItems = data.lastKnownMenubarData?.menus?.File?.items
             ?.find((item) => item.id === "submenuitem.MenubarRecentMenu")
             ?.submenu?.items || [];
 
-        recentMenuItems.forEach((item) => {
+        return recentMenuItems.flatMap((item) => {
             if (item.id === "openRecentFolder" && item.uri?.path) {
-                addEntry({ folderUri: `file://${item.uri.path}` });
-            } else if (item.id === "openRecentFile" && item.uri?.path) {
-                addEntry({ fileUri: `file://${item.uri.path}` });
+                return { folderUri: `file://${item.uri.path}` };
             }
+            if (item.id === "openRecentFile" && item.uri?.path) {
+                return { fileUri: `file://${item.uri.path}` };
+            }
+            return [];
         });
-
-        return entries;
     } catch (e) {
         return [];
     }
