@@ -156,6 +156,9 @@ function getRecentEntriesFromStorage(storagePath) {
             ?.submenu?.items || [];
 
         return recentMenuItems.flatMap((item) => {
+            if (item.id === "openRecentWorkspace" && item.uri?.path) {
+                return { workspace: { configPath: `file://${item.uri.path}` } };
+            }
             if (item.id === "openRecentFolder" && item.uri?.path) {
                 return { folderUri: `file://${item.uri.path}` };
             }
