@@ -5,9 +5,9 @@ const HOME = ObjC.unwrap(
 	$.NSProcessInfo.processInfo.environment.objectForKey("HOME")
 );
 
-// VS Code ≥1.118 mueve la lista a ~/<dataFolder>-shared/sharedStorage/state.vscdb.
-// Antes vivía en ~/Library/Application Support/<App>/User/globalStorage/state.vscdb.
-// Clave actual: history.recentlyOpenedPathsList (algunas builds: recently.opened).
+// VS Code ≥1.118 stores the list in ~/<dataFolder>-shared/sharedStorage/state.vscdb.
+// Older versions used ~/Library/Application Support/<App>/User/globalStorage/state.vscdb.
+// Current key: history.recentlyOpenedPathsList. Some builds use recently.opened.
 const VARIANTS = [
 	{ app: "Code", shared: [".vscode-shared"] },
 	{ app: "Code - Insiders", shared: [".vscode-insiders-shared"] },
@@ -78,7 +78,7 @@ function getDirname(path) {
 function getGitBranchesParallel(paths) {
     if (paths.length === 0) return {};
 
-    // Create a script that outputs "path:branch" for each repo
+    // Output "path:branch" for each repository.
     const script = paths.map(p =>
         `(cd "${p}" 2>/dev/null && echo "${p}:$(git rev-parse --abbrev-ref HEAD 2>/dev/null)")`
     ).join(" & ");
@@ -101,9 +101,8 @@ function getGitBranchesParallel(paths) {
 }
 
 /**
- * Lee la lista de recientes de una DB. Devuelve:
- *  - Array (posiblemente vacío) si la DB tiene la clave -> es la fuente de verdad
- *  - null si la clave no existe o no se pudo leer
+ * Reads the recent entries from a database.
+ * Returns an array when the key exists, or null when it cannot be read.
  */
 function queryEntries(dbPath) {
 	const keys = STATE_KEYS.map((k) => `'${k}'`).join(",");
@@ -119,8 +118,8 @@ function queryEntries(dbPath) {
 }
 
 /**
- * Localiza la lista de recientes de la primera variante instalada.
- * Orden: shared DB (1.118+) -> legacy globalStorage DB -> storage.json.
+ * Finds the recent list in the first installed VS Code variant.
+ * Order: shared DB (1.118+) -> legacy globalStorage DB -> storage.json.
  * @returns {{entries: Object[], dbPath: string|null}|null}
  */
 function findRecent() {
@@ -137,7 +136,7 @@ function findRecent() {
 			const entries = queryEntries(dbPath);
 			if (entries) return { entries, dbPath };
 		}
-		// Sin clave en ninguna DB: último recurso (solo lectura, no se puede borrar de aquí)
+		// No database key found. Use the read-only storage.json fallback.
 		return { entries: getRecentEntriesFromStorage(`${globalStorage}/storage.json`), dbPath: null };
 	}
 	return null;
@@ -231,7 +230,7 @@ function createInfoItem(title, subtitle, iconPath = "icon.png") {
  * Parses a single entry into Alfred item format
  * @param {Object} entry - Entry object
  * @param {Object} branchMap - Map of path -> branch name
- * @param {string|null} dbPath - DB de origen (habilita las acciones de borrado)
+ * @param {string|null} dbPath - Source database path for remove actions.
  */
 function parseEntry(entry, branchMap = {}, dbPath = null) {
     const info = extractEntryInfo(entry);
@@ -256,7 +255,7 @@ function parseEntry(entry, branchMap = {}, dbPath = null) {
         icon: type === "workspace"
             ? { path: "workspace.png" }
             : { type: "fileicon", path: path },
-        // La URI cruda (sin decodificar) es la que se compara en la DB al borrar
+        // Compare the raw, undecoded URI when removing an entry.
         mods: dbPath
             ? {
                   ctrl: {

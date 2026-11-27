@@ -2,10 +2,10 @@
 
 # Alfred Run Script (zsh, "with input as argv").
 #   $1          -> "remove:<uri>" | "remove:all"
-#   $vscode_db  -> ruta de la DB, la envía recent_files_and_projects.js en la variable de la mod.
+#   $vscode_db  -> database path passed by recent_files_and_projects.js.
 #
-# VS Code ≥1.118 guarda la lista en ~/.vscode-shared/sharedStorage/state.vscdb
-# (antes: .../globalStorage/state.vscdb). Se actualizan ambas claves conocidas.
+# VS Code ≥1.118 stores the list in ~/.vscode-shared/sharedStorage/state.vscdb
+# (older versions used .../globalStorage/state.vscdb). Update both known keys.
 
 db="${vscode_db}"
 arg="${1}"
@@ -21,7 +21,7 @@ if [[ "${arg}" == "remove:all" ]]; then
          SET value = json_set(value, '\$.entries', json('[]'))
          WHERE key IN (${keys}) AND json_valid(value);"
 else
-    # URI exacta tal cual está guardada en la DB (sin decodificar) + escape de comillas
+    # Keep the URI exactly as stored in the database and escape single quotes.
     uri="${arg#remove:}"
     q="'"
     uri="${uri//${q}/${q}${q}}"
