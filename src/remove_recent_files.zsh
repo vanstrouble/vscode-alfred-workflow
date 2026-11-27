@@ -1,56 +1,42 @@
 #!/bin/zsh
 
-# Find VS Code database (same logic as list_recent_projects.js)
-db_path=""
-for variant in \
-    "${HOME}/Library/Application Support/Code/User/globalStorage/state.vscdb" \
-    "${HOME}/Library/Application Support/Code - Insiders/User/globalStorage/state.vscdb" \
-    "${HOME}/Library/Application Support/VSCodium/User/globalStorage/state.vscdb"
-do
-    if [[ -f "${variant}" ]]; then
-        db_path="${variant}"
-        break
-    fi
-done
+# Alfred Run Script (zsh, "with input as argv").
+#   $1          -> "remove:<uri>" | "remove:all"
+#   $vscode_db  -> ruta de la DB, la envía recent_files_and_projects.js en la variable de la mod.
+#
+# VS Code ≥1.118 guarda la lista en ~/.vscode-shared/sharedStorage/state.vscdb
+# (antes: .../globalStorage/state.vscdb). Se actualizan ambas claves conocidas.
 
-# Exit if DB not found
-if [[ -z "${db_path}" ]]; then
-    echo "Error: VS Code database not found" >&2
+db="${vscode_db}"
+arg="${1}"
+keys="'history.recentlyOpenedPathsList','recently.opened'"
+
+if [[ ! -f "${db}" ]]; then
+    echo "Error: VS Code database not found (${db:-vscode_db unset})" >&2
     exit 1
 fi
 
-# Argument from Alfred (format: "remove:path" or "remove:all")
-arg="${1}"
-
-# Extract action from argument prefix
 if [[ "${arg}" == "remove:all" ]]; then
-    # Remove all entries
-    /usr/bin/sqlite3 "${db_path}" \
-        "UPDATE ItemTable SET value = '{\"entries\":[]}' WHERE key = 'history.recentlyOpenedPathsList';"
+    sql="UPDATE ItemTable
+         SET value = json_set(value, '\$.entries', json('[]'))
+         WHERE key IN (${keys}) AND json_valid(value);"
 else
-    # Remove single entry - extract path after "remove:" prefix
-    path_to_remove="${arg#remove:}"
-    /usr/bin/sqlite3 "${db_path}" <<EOF
-UPDATE ItemTable
-SET value = (
-    SELECT JSON_OBJECT(
-        'entries', JSON_GROUP_ARRAY(entry_json)
-    )
-    FROM (
-        SELECT value AS entry_json
-        FROM JSON_EACH(
-            (SELECT value FROM ItemTable WHERE key = 'history.recentlyOpenedPathsList'),
-            '$.entries'
-        )
-        WHERE COALESCE(
-            JSON_EXTRACT(value, '\$.folderUri'),
-            JSON_EXTRACT(value, '\$.workspace.configPath'),
-            JSON_EXTRACT(value, '\$.fileUri')
-        ) != 'file://${path_to_remove}'
-    )
-)
-WHERE key = 'history.recentlyOpenedPathsList';
-EOF
+    # URI exacta tal cual está guardada en la DB (sin decodificar) + escape de comillas
+    uri="${arg#remove:}"
+    q="'"
+    uri="${uri//${q}/${q}${q}}"
+    sql="UPDATE ItemTable
+         SET value = json_set(value, '\$.entries', json((
+             SELECT json_group_array(json(e.value))
+             FROM json_each(ItemTable.value, '\$.entries') AS e
+             WHERE COALESCE(
+                 json_extract(e.value, '\$.folderUri'),
+                 json_extract(e.value, '\$.workspace.configPath'),
+                 json_extract(e.value, '\$.fileUri')
+             ) IS NOT '${uri}'
+         )))
+         WHERE key IN (${keys}) AND json_valid(value);"
 fi
 
+/usr/bin/sqlite3 -cmd ".timeout 3000" "${db}" "${sql}" || exit 1
 echo "Updated recent projects"
