@@ -5,12 +5,15 @@ const HOME = ObjC.unwrap(
 	$.NSProcessInfo.processInfo.environment.objectForKey("HOME")
 );
 
-// VS Code variants configuration (DRY principle)
-const VS_CODE_VARIANTS = [
-	["Code", `${HOME}/Library/Application Support/Code/User/globalStorage/state.vscdb`],
-	["Code - Insiders", `${HOME}/Library/Application Support/Code - Insiders/User/globalStorage/state.vscdb`],
-	["VSCodium", `${HOME}/Library/Application Support/VSCodium/User/globalStorage/state.vscdb`],
+// VS Code ≥1.118 mueve la lista a ~/<dataFolder>-shared/sharedStorage/state.vscdb.
+// Antes vivía en ~/Library/Application Support/<App>/User/globalStorage/state.vscdb.
+// Clave actual: history.recentlyOpenedPathsList (algunas builds: recently.opened).
+const VARIANTS = [
+	{ app: "Code", shared: [".vscode-shared"] },
+	{ app: "Code - Insiders", shared: [".vscode-insiders-shared"] },
+	{ app: "VSCodium", shared: [".vscode-oss-shared", ".vscodium-shared"] },
 ];
+const STATE_KEYS = ["recently.opened", "history.recentlyOpenedPathsList"];
 
 /**
  * Executes a shell command using NSTask (faster than doShellScript)
@@ -98,39 +101,46 @@ function getGitBranchesParallel(paths) {
 }
 
 /**
- * Finds VS Code database path.
- * Optimized: Uses centralized VS_CODE_VARIANTS constant.
+ * Lee la lista de recientes de una DB. Devuelve:
+ *  - Array (posiblemente vacío) si la DB tiene la clave -> es la fuente de verdad
+ *  - null si la clave no existe o no se pudo leer
  */
-function findVSCodeDB() {
-	for (const [name, path] of VS_CODE_VARIANTS) {
-		if (fileExists(path)) {
-			return { dbPath: path, buildName: name };
-		}
+function queryEntries(dbPath) {
+	const keys = STATE_KEYS.map((k) => `'${k}'`).join(",");
+	const query = `SELECT json_extract(value, '$.entries') FROM ItemTable WHERE key IN (${keys}) AND json_extract(value, '$.entries') IS NOT NULL ORDER BY CASE key WHEN 'recently.opened' THEN 0 ELSE 1 END LIMIT 1;`;
+	const result = runShell(`/usr/bin/sqlite3 -cmd ".timeout 1000" "${dbPath}" "${query}"`);
+	if (!result || !result.trim()) return null;
+	try {
+		const entries = JSON.parse(result.trim());
+		return Array.isArray(entries) ? entries : null;
+	} catch (e) {
+		return null;
 	}
-	return null;
 }
 
 /**
- * Reads recent entries from VS Code SQLite database.
- * Optimized: Single try-catch block, optional chaining.
+ * Localiza la lista de recientes de la primera variante instalada.
+ * Orden: shared DB (1.118+) -> legacy globalStorage DB -> storage.json.
+ * @returns {{entries: Object[], dbPath: string|null}|null}
  */
-function getRecentEntries(dbPath) {
-    const query = `SELECT json_extract(value, '$.entries') FROM ItemTable WHERE key = 'history.recentlyOpenedPathsList';`;
-	const result = runShell(`/usr/bin/sqlite3 "${dbPath}" "${query}"`);
-    const storagePath = dbPath.replace(/state\.vscdb$/, "storage.json");
+function findRecent() {
+	for (const { app, shared } of VARIANTS) {
+		const globalStorage = `${HOME}/Library/Application Support/${app}/User/globalStorage`;
+		const dbs = [
+			...shared.map((dir) => `${HOME}/${dir}/sharedStorage/state.vscdb`),
+			`${globalStorage}/state.vscdb`,
+		].filter(fileExists);
 
-    if (!result) return getRecentEntriesFromStorage(storagePath);
+		if (!dbs.length) continue;
 
-	try {
-        const trimmed = result.trim();
-        if (!trimmed || trimmed.toLowerCase() === "null") {
-            return getRecentEntriesFromStorage(storagePath);
-        }
-        const entries = JSON.parse(trimmed) || [];
-        return entries.length ? entries : getRecentEntriesFromStorage(storagePath);
-	} catch (e) {
-        return getRecentEntriesFromStorage(storagePath);
+		for (const dbPath of dbs) {
+			const entries = queryEntries(dbPath);
+			if (entries) return { entries, dbPath };
+		}
+		// Sin clave en ninguna DB: último recurso (solo lectura, no se puede borrar de aquí)
+		return { entries: getRecentEntriesFromStorage(`${globalStorage}/storage.json`), dbPath: null };
 	}
+	return null;
 }
 
 /**
@@ -182,22 +192,22 @@ function parseUri(uri) {
 /**
  * Extracts path and type from an entry
  * @param {Object} entry - Entry object
- * @returns {{path: string, type: string, name: string}|null}
+ * @returns {{path: string, uri: string, type: string, name: string}|null}
  */
 function extractEntryInfo(entry) {
 	if (entry.folderUri) {
 		const path = parseUri(entry.folderUri);
-		return path ? { path, type: "folder", name: getBasename(path) } : null;
+		return path ? { path, uri: entry.folderUri, type: "folder", name: getBasename(path) } : null;
 	}
 
 	if (entry.workspace?.configPath) {
 		const path = parseUri(entry.workspace.configPath);
-		return path ? { path, type: "workspace", name: getBasename(path).replace(".code-workspace", "") } : null;
+		return path ? { path, uri: entry.workspace.configPath, type: "workspace", name: getBasename(path).replace(".code-workspace", "") } : null;
 	}
 
 	if (entry.fileUri) {
 		const path = parseUri(entry.fileUri);
-		return path ? { path, type: "file", name: getBasename(path) } : null;
+		return path ? { path, uri: entry.fileUri, type: "file", name: getBasename(path) } : null;
 	}
 
 	return null;
@@ -221,12 +231,13 @@ function createInfoItem(title, subtitle, iconPath = "icon.png") {
  * Parses a single entry into Alfred item format
  * @param {Object} entry - Entry object
  * @param {Object} branchMap - Map of path -> branch name
+ * @param {string|null} dbPath - DB de origen (habilita las acciones de borrado)
  */
-function parseEntry(entry, branchMap = {}) {
+function parseEntry(entry, branchMap = {}, dbPath = null) {
     const info = extractEntryInfo(entry);
     if (!info || !fileExists(info.path)) return null;
 
-    const { path, type, name } = info;
+    const { path, uri, type, name } = info;
     const prettyPath = path.replace(HOME, "~");
     const dirPath = getDirname(prettyPath);
 
@@ -245,16 +256,21 @@ function parseEntry(entry, branchMap = {}) {
         icon: type === "workspace"
             ? { path: "workspace.png" }
             : { type: "fileicon", path: path },
-        mods: {
-            // ctrl: {
-            // 	subtitle: "⌃ Remove from recent projects",
-            // 	arg: `remove:${path}`,
-            // },
-            // "ctrl+shift": {
-            // 	subtitle: "⌃⇧ Remove all recent projects",
-            // 	arg: "remove:all",
-            // },
-        },
+        // La URI cruda (sin decodificar) es la que se compara en la DB al borrar
+        mods: dbPath
+            ? {
+                  ctrl: {
+                      subtitle: "⌃ Remove from recent projects",
+                      arg: `remove:${uri}`,
+                      variables: { vscode_db: dbPath },
+                  },
+                  "ctrl+shift": {
+                      subtitle: "⌃⇧ Remove all recent projects",
+                      arg: "remove:all",
+                      variables: { vscode_db: dbPath },
+                  },
+              }
+            : {},
     };
 }
 
@@ -263,16 +279,16 @@ function parseEntry(entry, branchMap = {}) {
  * Optimized: Uses createInfoItem, cleaner error handling.
  */
 function run() {
-    const vsCode = findVSCodeDB();
+    const recent = findRecent();
 
-    if (!vsCode) {
+    if (!recent) {
         return JSON.stringify(createInfoItem(
             "VS Code not found",
             "Could not locate VS Code database"
         ));
     }
 
-    const entries = getRecentEntries(vsCode.dbPath);
+    const { entries, dbPath } = recent;
 
     if (!entries.length) {
         return JSON.stringify(createInfoItem(
@@ -292,7 +308,7 @@ function run() {
 
     // Parse entries and filter out null values
     const items = entries
-        .map(entry => parseEntry(entry, branchMap))
+        .map(entry => parseEntry(entry, branchMap, dbPath))
         .filter(item => item !== null);
 
     return JSON.stringify({
