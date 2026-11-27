@@ -255,18 +255,20 @@ function parseEntry(entry, branchMap = {}, dbPath = null) {
         icon: type === "workspace"
             ? { path: "workspace.png" }
             : { type: "fileicon", path: path },
-        // Compare the raw, undecoded URI when removing an entry.
+        // `action` feeds the Conditional: "open" | "remove" | "remove_all".
+        // Mods set their own variables, so each one declares `action` explicitly.
+        variables: { action: "open" },
         mods: dbPath
             ? {
                   ctrl: {
                       subtitle: "⌃ Remove from recent projects",
-                      arg: `remove:${uri}`,
-                      variables: { vscode_db: dbPath },
+                      arg: uri, // raw, undecoded URI: matches what is stored in the DB
+                      variables: { action: "remove", vscode_db: dbPath },
                   },
                   "ctrl+shift": {
                       subtitle: "⌃⇧ Remove all recent projects",
-                      arg: "remove:all",
-                      variables: { vscode_db: dbPath },
+                      arg: uri,
+                      variables: { action: "remove_all", vscode_db: dbPath },
                   },
               }
             : {},
