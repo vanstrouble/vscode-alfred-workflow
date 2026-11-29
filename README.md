@@ -1,10 +1,17 @@
-# <img src="images/icon.png" alt="Visual Studio Code icon" align="center" width="45"/> Visual Studio Code | Alfred Workflow
+<div align="center">
+	<img src="docs/img/icon.png"
+		title="Visual Studio Code" alt="Visual Studio Code Icon"
+        width="120"/>
+	<h1>Visual Studio Code | Alfred Workflow</h1>
+	<p>
+		Open windows, access recent projects and files, search files and folders, and manage extensions.
+	</p>
+</div>
 
-Control Visual Studio Code directly from Alfred. Open windows, access recent projects and files, search files and folders, and manage extensions.
-
-**Supports:** Visual Studio Code, VS Code Insiders, and VSCodium.
 
 ## Download
+
+<a href='https://ko-fi.com/vanstrouble' target='_blank'><img height='36' align='right' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi1.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
 - Available on the Alfred Gallery. [Get it here](https://alfred.app/workflows/vanstrouble/visual-studio-code/).
 - Download it directly [from GitHub here](https://github.com/vanstrouble/vscode-alfred-workflow/releases/latest).
@@ -13,7 +20,7 @@ Control Visual Studio Code directly from Alfred. Open windows, access recent pro
 
 ### New VS Code window (code)
 
-<img src="images/code.png" alt="Alfred new VS Code window" width="570"/>
+<img src="docs/img/code.png" alt="Alfred new VS Code window" width="570"/>
 
 Opens a fresh VS Code window, ready for a new project or quick edits.
 
@@ -21,7 +28,7 @@ Opens a fresh VS Code window, ready for a new project or quick edits.
 
 ### Recent projects and files (coder)
 
-<img src="images/coder.png" alt="Alfred recent projects" width="570"/>
+<img src="docs/img/coder.png" alt="Alfred recent projects" width="570"/>
 
 Browse your recently opened projects, workspaces, and files. Search by name to find what you need instantly.
 
@@ -41,7 +48,7 @@ Browse your recently opened projects, workspaces, and files. Search by name to f
 
 ### Find and open files or folders (codef)
 
-<img src="images/codef.png" alt="Alfred find and open" width="570"/>
+<img src="docs/img/codef.png" alt="Alfred find and open" width="570"/>
 
 Search for any file or folder on your Mac and open it directly in VS Code.
 
@@ -52,7 +59,7 @@ Search for any file or folder on your Mac and open it directly in VS Code.
 
 ### Open path in VS Code (codep)
 
-<img src="images/codep.png" alt="Alfred open path" width="570"/>
+<img src="docs/img/codep.png" alt="Alfred open path" width="570"/>
 
 Open any folder in VS Code by typing its path. If you don't provide a path, the current Finder window will be opened in VS Code automatically. This action is also available via **Universal Actions**.
 
@@ -67,7 +74,7 @@ Open any folder in VS Code by typing its path. If you don't provide a path, the 
 
 ### Search extensions (codes)
 
-<img src="images/codes.png" alt="Alfred search extensions" width="570"/>
+<img src="docs/img/codes.png" alt="Alfred search extensions" width="570"/>
 
 Search the VS Code Marketplace directly from Alfred. Find new extensions without opening your browser.
 
@@ -84,7 +91,7 @@ Search the VS Code Marketplace directly from Alfred. Find new extensions without
 
 ### Installed extensions (codex)
 
-<img src="images/codex.png" alt="Alfred installed extensions" width="570"/>
+<img src="docs/img/codex.png" alt="Alfred installed extensions" width="570"/>
 
 View all your installed extensions. Search by name to quickly find what you're looking for.
 
