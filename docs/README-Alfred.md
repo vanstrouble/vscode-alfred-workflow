@@ -1,6 +1,6 @@
 # Visual Studio Code
 
-Open windows, projects, and files in Visual Studio Code, and manage your extensions.
+Open projects and files in Visual Studio Code, and manage its extensions.
 
 > Visual Studio Code must be installed.
 
@@ -87,4 +87,4 @@ Every keyword can be changed in the workflow configuration.
 
 ---
 
-Created by **Pedro Vázquez** (vanstrouble) • [Support on Ko-fi](https://ko-fi.com/vanstrouble)
+Created by **Pedro Vázquez** (vanstrouble) • [Buy me a coffee](https://ko-fi.com/vanstrouble)
