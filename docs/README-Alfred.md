@@ -1,57 +1,88 @@
 # Visual Studio Code
 
-Open windows, jump to recent projects, find files and manage extensions without leaving the keyboard.
+Open windows, projects, and files in Visual Studio Code, and manage your extensions.
 
-## Commands
+> Visual Studio Code must be installed.
 
-**`code`**
-Open a new VS Code window.
+## Usage
 
-**`coder`**
-Browse recent projects, workspaces and files. Type to filter.
+### New window
+
+Opens a new VS Code window.
+
+![New window command](images/code.png)
+
+Keyword: `code`
+
+### Recent projects
+
+Browse recent projects, workspaces, and files. Type to filter.
+
+![Recent projects command](images/coder.png)
+
+Keyword: `coder`
 
 | Key | Action |
 |---|---|
-| ↩ | Open in VS Code |
-| ⌘↩ | Reveal in Finder |
-| ⌥↩ | View in Alfred |
-| ⌃↩ | Remove from recent list |
-| ⌃⇧↩ | Clear the whole list |
+| <kbd>↩</kbd> | Open in VS Code |
+| <kbd>⌘</kbd><kbd>↩</kbd> | Reveal in Finder |
+| <kbd>⌥</kbd><kbd>↩</kbd> | View in Alfred |
+| <kbd>⌃</kbd><kbd>↩</kbd> | Remove from recent list |
+| <kbd>⌃</kbd><kbd>⇧</kbd><kbd>↩</kbd> | Clear the whole list |
 
-**`codef`**
+If VS Code is open, restart it after clearing recents so the list stays in sync.
+
+### Find files
+
 Search any file or folder on your Mac and open it in VS Code.
 
+![Find files command](images/codef.png)
+
+Keyword: `codef`
+
 | Key | Action |
 |---|---|
-| ↩ | Open in VS Code |
-| ⌘↩ | Reveal in Finder |
-| ⌥↩ | View in Alfred |
+| <kbd>↩</kbd> | Open in VS Code |
+| <kbd>⌘</kbd><kbd>↩</kbd> | Reveal in Finder |
+| <kbd>⌥</kbd><kbd>↩</kbd> | View in Alfred |
 
-**`codep [path]`**
-Open a folder in VS Code. Without a path, it opens the front Finder window. Also available as a Universal Action.
+### Open folder
 
-**`codes [query]`**
+Opens a folder in VS Code. Without a path, it opens the front Finder window. Also available as a Universal Action.
+
+Keyword: `codep [path]`
+
+### Search extensions
+
 Search the Marketplace.
 
-| Key | Action |
-|---|---|
-| ↩ | Install |
-| ⌘↩ | View on Marketplace |
+![Search extensions command](images/codes.png)
 
-**`codex`**
-List your installed extensions.
+Keyword: `codes [query]`
 
 | Key | Action |
 |---|---|
-| ↩ | Open in VS Code |
-| ⌘↩ | View on Marketplace |
-| ⌃↩ | Uninstall |
+| <kbd>↩</kbd> | Install |
+| <kbd>⌘</kbd><kbd>↩</kbd> | View on Marketplace |
 
-## Tips
+### Installed extensions
 
-- Every keyword can be changed in the workflow settings.
-- If VS Code is open, restart it after clearing recents so the list stays in sync.
+Lists your installed extensions.
+
+![Installed extensions command](images/codex.png)
+
+Keyword: `codex`
+
+| Key | Action |
+|---|---|
+| <kbd>↩</kbd> | Open in VS Code |
+| <kbd>⌘</kbd><kbd>↩</kbd> | View on Marketplace |
+| <kbd>⌃</kbd><kbd>↩</kbd> | Uninstall |
+
+## Configuration
+
+Every keyword can be changed in the workflow configuration.
 
 ---
 
-Created by **Pedro Vázquez** (vanstrouble) • [Buy me a coffee](https://ko-fi.com/vanstrouble) ❤️
+Created by **Pedro Vázquez** (vanstrouble) • [Support on Ko-fi](https://ko-fi.com/vanstrouble)
