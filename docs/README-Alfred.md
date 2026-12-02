@@ -50,6 +50,8 @@ Keyword: `codef`
 
 Opens a folder in VS Code. Without a path, it opens the front Finder window. Also available as a Universal Action.
 
+![Open folder command](images/codep.png)
+
 Keyword: `codep [path]`
 
 ### Search extensions
